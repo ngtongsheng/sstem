@@ -1,6 +1,6 @@
 # Maintainer: ngtongsheng
 pkgname=sstem-bin
-pkgver=0.2.0
+pkgver=0.3.0
 pkgrel=1
 pkgdesc='Agent-first CLI that splits songs into stems'
 arch=('x86_64')
@@ -11,7 +11,7 @@ provides=('sstem')
 conflicts=('sstem')
 options=('!strip' '!debug')
 source_x86_64=("$pkgname-$pkgver-x86_64.tar.gz::$url/releases/download/v$pkgver/sstem-packaged-x86_64-unknown-linux-gnu.tar.gz")
-sha256sums_x86_64=('495fbb487c4f3220799c3e022ab966f145b180b720f1d5c48578f1a9ad87e48c')
+sha256sums_x86_64=('25cbdbf20547d07c09abb09c13af3d3aa53c11f399ce2050e5e5e880c30ad011')
 
 package() {
   cd "$srcdir/sstem-packaged-x86_64-unknown-linux-gnu"

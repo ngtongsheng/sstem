@@ -1,6 +1,6 @@
 pkgbase = sstem-bin
 	pkgdesc = Agent-first CLI that splits songs into stems
-	pkgver = 0.2.0
+	pkgver = 0.3.0
 	pkgrel = 1
 	url = https://github.com/ngtongsheng/sstem
 	arch = x86_64
@@ -13,7 +13,7 @@ pkgbase = sstem-bin
 	conflicts = sstem
 	options = !strip
 	options = !debug
-	source_x86_64 = sstem-bin-0.2.0-x86_64.tar.gz::https://github.com/ngtongsheng/sstem/releases/download/v0.2.0/sstem-packaged-x86_64-unknown-linux-gnu.tar.gz
-	sha256sums_x86_64 = 495fbb487c4f3220799c3e022ab966f145b180b720f1d5c48578f1a9ad87e48c
+	source_x86_64 = sstem-bin-0.3.0-x86_64.tar.gz::https://github.com/ngtongsheng/sstem/releases/download/v0.3.0/sstem-packaged-x86_64-unknown-linux-gnu.tar.gz
+	sha256sums_x86_64 = 25cbdbf20547d07c09abb09c13af3d3aa53c11f399ce2050e5e5e880c30ad011
 
 pkgname = sstem-bin

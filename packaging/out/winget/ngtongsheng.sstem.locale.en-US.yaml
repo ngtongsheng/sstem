@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 PackageIdentifier: ngtongsheng.sstem
-PackageVersion: 0.2.0
+PackageVersion: 0.3.0
 PackageLocale: en-US
 Publisher: ngtongsheng
 PublisherUrl: https://github.com/ngtongsheng/sstem
@@ -8,7 +8,7 @@ Author: ngtongsheng
 PackageName: sstem
 PackageUrl: https://github.com/ngtongsheng/sstem
 License: MIT OR Apache-2.0
-LicenseUrl: https://github.com/ngtongsheng/sstem/blob/v0.2.0/LICENSE-MIT
+LicenseUrl: https://github.com/ngtongsheng/sstem/blob/v0.3.0/LICENSE-MIT
 ShortDescription: Agent-first CLI that splits songs into stems.
 Tags:
 - audio
