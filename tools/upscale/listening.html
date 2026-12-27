@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listening test</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 18px/1.5 system-ui, sans-serif; max-width: 34rem; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.4rem; }
+  .row { display: flex; gap: .75rem; margin: 1rem 0; flex-wrap: wrap; }
+  button { font: inherit; padding: .6rem 1rem; min-width: 7rem; cursor: pointer; }
+  button[aria-pressed="true"] { outline: 3px solid Highlight; font-weight: 700; }
+  button:disabled { cursor: default; }
+  input { font: 14px monospace; width: 100%; box-sizing: border-box; }
+  small { opacity: .75; }
+</style>
+</head>
+<body>
+<h1>Which sounds better?</h1>
+<p>Use headphones. Choose the one that sounds better. Guess when unsure.</p>
+<p><strong id="title"></strong> <span id="progress"></span></p>
+<div class="row">
+  <button id="play"></button>
+  <button id="hear-a">Hear A</button>
+  <button id="hear-b">Hear B</button>
+</div>
+<div class="row">
+  <button id="choose-a">A is better</button>
+  <button id="choose-b">B is better</button>
+</div>
+<div class="row">
+  <button id="previous">Previous</button>
+  <button id="next">Next</button>
+</div>
+<p><small>Keys: space play or pause, A and B switch, Enter choose the one playing, N next, P previous.</small></p>
+<div class="row"><button id="copy">Copy answers</button></div>
+<input id="line" readonly hidden aria-label="Answer line">
+<p id="status" role="status"></p>
+<script>
+"use strict";
+const ID = "__ID__";
+const PAIRS = __PAIRS__;
+const STORE = "upscale-ab-" + ID;
+const SIDES = ["a", "b"];
+const $ = (id) => document.getElementById(id);
+const state = JSON.parse(localStorage.getItem(STORE) || '{"pair":1,"answers":{}}');
+// Both sides play together and one is muted, so switching keeps the position without a gap.
+const players = { a: new Audio(), b: new Audio() };
+let side = "a";
+
+for (const player of Object.values(players)) {
+  player.loop = true;
+  player.preload = "auto";
+  player.addEventListener("error", () => { $("status").textContent = "A sound file did not load."; });
+}
+
+const other = () => (side === "a" ? "b" : "a");
+const playing = () => !players[side].paused;
+const save = () => localStorage.setItem(STORE, JSON.stringify(state));
+
+function show() {
+  const count = Object.keys(state.answers).length;
+  $("title").textContent = "Pair " + state.pair;
+  $("progress").textContent = "(" + count + " of " + PAIRS + " answered)";
+  $("play").textContent = playing() ? "Pause" : "Play";
+  for (const s of SIDES) {
+    $("hear-" + s).setAttribute("aria-pressed", String(s === side));
+    $("choose-" + s).setAttribute("aria-pressed", String(state.answers[state.pair] === s));
+  }
+  $("previous").disabled = state.pair === 1;
+  $("next").disabled = state.pair === PAIRS;
+  $("copy").disabled = count < PAIRS;
+}
+
+function hear(next) {
+  side = next;
+  players[side].playbackRate = 1;
+  // Volume, not `muted`: a muted element may run on another clock and drift.
+  players[side].volume = 1;
+  players[other()].volume = 0;
+  show();
+}
+
+function load(pair) {
+  state.pair = pair;
+  save();
+  for (const s of SIDES) {
+    players[s].pause();
+    players[s].src = "pair-" + String(pair).padStart(2, "0") + "-" + s + ".wav";
+  }
+  $("status").textContent = "";
+  hear("a");
+}
+
+async function toggle() {
+  if (playing()) {
+    for (const player of Object.values(players)) player.pause();
+  } else {
+    players[other()].currentTime = players[side].currentTime;
+    await Promise.all(Object.values(players).map((player) => player.play()));
+  }
+  show();
+}
+
+// Only the muted side is ever moved, so a correction cannot be heard. Seeking lands tens of milliseconds off,
+// so a small offset is closed by running the muted side faster or slower.
+setInterval(() => {
+  const heard = players[side];
+  const silent = players[other()];
+  heard.playbackRate = 1;
+  if (!playing() || silent.seeking) return;
+  const ahead = silent.currentTime - heard.currentTime;
+  if (Math.abs(ahead) > 0.3) silent.currentTime = heard.currentTime;
+  const rate = Math.abs(ahead) > 0.004 && Math.abs(ahead) <= 0.3 ? 1 - Math.max(-0.1, Math.min(0.1, ahead * 2)) : 1;
+  if (silent.playbackRate !== rate) silent.playbackRate = rate;
+}, 50);
+
+function choose(answer) {
+  state.answers[state.pair] = answer;
+  save();
+  $("line").hidden = true;
+  $("status").textContent = "";
+  show();
+}
+
+function step(by) {
+  const pair = state.pair + by;
+  if (pair >= 1 && pair <= PAIRS) load(pair);
+}
+
+async function copy() {
+  const answers = [];
+  for (let pair = 1; pair <= PAIRS; pair += 1) answers.push(pair + state.answers[pair].toUpperCase());
+  $("line").value = "upscale-ab v1 " + ID + " " + answers.join(" ");
+  $("line").hidden = false;
+  $("line").select();
+  try {
+    await navigator.clipboard.writeText($("line").value);
+    $("status").textContent = "Copied. Paste it into the chat.";
+  } catch {
+    $("status").textContent = "Press Ctrl+C to copy the line above.";
+  }
+}
+
+$("play").addEventListener("click", toggle);
+for (const s of SIDES) {
+  $("hear-" + s).addEventListener("click", () => hear(s));
+  $("choose-" + s).addEventListener("click", () => choose(s));
+}
+$("previous").addEventListener("click", () => step(-1));
+$("next").addEventListener("click", () => step(1));
+$("copy").addEventListener("click", copy);
+document.addEventListener("keydown", (event) => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  const actions = {
+    " ": toggle,
+    a: () => hear("a"),
+    b: () => hear("b"),
+    enter: () => choose(side),
+    n: () => step(1),
+    p: () => step(-1),
+  };
+  const action = actions[event.key.toLowerCase()];
+  if (!action) return;
+  // Otherwise space and Enter would also press the focused button.
+  event.preventDefault();
+  action();
+});
+load(state.pair);
+</script>
+</body>
+</html>

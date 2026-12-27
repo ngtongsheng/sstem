@@ -60,12 +60,19 @@ the CPU; no GPU and no `gpu.sh`. About 6 GB of free RAM.
 export SSTEM_SCRATCH=C:/Users/PC/projects/sstem/scratch CUDA_VISIBLE_DEVICES=-1
 ${run}own_clips.py
 ${run}restore_own.py
+${run}listening.py
+${run}score_listening.py "<answer line>"
 ```
 
 | Script | Writes (under `scratch/upscale/`) |
 |---|---|
 | `own_clips.py` | `own/clips/NN.wav` (48 kHz, 10 s plus 1 s margins) and `own/clips.json` (song ids, no titles). Reads `~/Karaoke` only |
 | `restore_own.py` | `flashsr/` (code and weights, fetched once; checks commit and sha256), `own/NN.{original,apollo,flashsr}.wav`, `own/measure.json` |
+| `listening.py` | `listening/` (`index.html`, `pair-NN-{a,b}.wav`) and `listening-key/key.json`; prints only the key's sha256. `--force` replaces the key |
+| `score_listening.py` | `listening.json`; checks the line against the key, prints the count per model and pass at 8 of 10 |
+
+- Page: 20 pairs, each song and model twice, never next to each other; loudness below 10 kHz matched within a pair by turning the louder one down. It runs from `file://`.
+- The key stays closed until the answers are written down.
 
 - Clips: the 10 s with the most 10 to 16 kHz energy of each song's own `original.*`. The untouched clip is the
   comparison; there is no lossless original. Four songs are stored as AAC (about 258 kbps), one as FLAC.
