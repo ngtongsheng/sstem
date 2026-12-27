@@ -54,7 +54,8 @@ CUDA 12, onnxruntime-gpu 1.32 needs CUDA 13.
 
 ## Listening test on own songs
 Loop 25 of `6-riff-sing`: Apollo and FlashSR against the untouched sound, on five songs of the owner's library. Runs on
-the CPU; no GPU and no `gpu.sh`. About 6 GB of free RAM.
+the CPU; no GPU and no `gpu.sh`. About 6 GB of free RAM. Result: Apollo fails (2 of 10), FlashSR passes (8 of 10); see
+"Listening test on own songs" in `docs/upscale-spike.md`.
 
 ```bash
 export SSTEM_SCRATCH=C:/Users/PC/projects/sstem/scratch CUDA_VISIBLE_DEVICES=-1

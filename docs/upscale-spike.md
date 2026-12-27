@@ -15,6 +15,8 @@ The spectral gate passed, but only because of where its floor sits; see [Spectra
 
 No codec passed both measured gates. Nothing is built into the CLI or the app.
 
+A later blind test on the owner's songs, with FlashSR too: [Listening test on own songs](#listening-test-on-own-songs).
+
 The feature under test is "restore lossy audio": the model estimates plausible treble. It does not bring back what the
 encoder removed.
 
@@ -196,3 +198,56 @@ Track names and start times only; the audio is never committed or published. Max
 | 18 | Georgia Wonder - Siren | 362 s | 2.06e-04 | 2.08e-04 |
 | 19 | Juliet's Rescue - Heartbeats | 125 s | 7.32e-04 | 7.55e-03 |
 | 20 | The Easton Ellises (Baumi) - SDRNR | 78 s | 6.19e-04 | 2.69e-03 |
+
+## Listening test on own songs
+
+Loop 25 of `6-riff-sing`. It is separate from the gates above and does not reopen them.
+
+**Verdict:** Apollo fails: not worth building. FlashSR passes: worth a new decision, not "build it".
+
+| Model | Upscaled version chosen as better | Pass at | Result |
+|---|---|---|---|
+| Apollo | 2 of 10 (untouched chosen 8 times) | 8 of 10 | fail |
+| FlashSR | 8 of 10 | 8 of 10 | pass |
+
+Output of `score_listening.py` on the answer line `upscale-ab v1 9b6d1dd6 1A 2B 3A 4A 5B 6A 7B 8B 9B 10A 11B 12B 13A 14B 15B 16B 17A 18B 19B 20A`:
+
+```text
+key sha256 9b6d1dd651061251f4529fed9a89f3ab148ce721e550a9d7caf687be1cbabf79
+apollo: 2 of 10, fail (pass at 8)
+flashsr: 8 of 10, pass (pass at 8)
+```
+
+The key's sha256 equals the one logged before the answers.
+
+### Method
+
+- 5 of the owner's songs (01 to 05), one 10 s clip each: the window with the most 10 to 16 kHz energy. Songs 01 to 04 come
+  from `original.m4a`, song 05 from `original.flac`. There is no lossless original, so the comparison is the
+  untouched clip.
+- 20 blind pairs: each song and model twice, in random order and position. The page asked "Which sounds better?", with
+  headphones, guess when unsure. Loudness below 10 kHz was matched within each pair.
+- Both models ran on the CPU. Commands: [tools/upscale/README.md](../tools/upscale/README.md).
+- A and B were two audio elements, not sample locked (up to 40 ms apart briefly).
+
+Measured against the untouched clip (`own/measure.json` in scratch), range over the 5 songs:
+
+| Model | LSD 0-10 kHz | LSD 10-24 kHz | Level 0-10 kHz | Level 10-24 kHz |
+|---|---|---|---|---|
+| Apollo | 2.90 to 6.82 dB | 3.85 to 6.55 dB | +0.58 to +0.86 dB | -1.28 to +0.21 dB |
+| FlashSR | 0.16 to 1.67 dB | 8.48 to 11.89 dB | 0.00 to +0.04 dB | +2.85 to +8.01 dB |
+
+### Limits
+
+- 5 songs and one listener is a small test. Guessing gives 8 of 10 or better about 5.5% of the time for one model, about
+  11% for at least one of two. That assumes independent answers; each song was heard twice per model.
+- It measures preference, not fidelity. FlashSR adds 2.85 to 8.01 dB above 10 kHz, so the choice may be for louder treble.
+  A plain treble boost was not tested.
+- Apollo's low count was not a gate of its own; it is read only as a fail.
+
+### Licences
+
+- Apollo: code and weights CC BY-SA 4.0, see [Licence](#licence).
+- FlashSR: neither the code (commit `2292814`) nor the weights (revision `5701dea`) state a licence; BigVGAN and HiFi-GAN
+  parts are MIT. No licence means no right to ship it: private test only. A new decision needs a licence from the author
+  or another model.
