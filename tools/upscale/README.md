@@ -52,8 +52,36 @@ CUDA 12, onnxruntime-gpu 1.32 needs CUDA 13.
 - Table: `level` is codec minus original in dB (negative: energy lost). `cutoff` is the frequency above which the codec
   stays more than 20 dB below the original (22.05: nowhere), median over the clips.
 
+## Listening test on own songs
+Loop 25 of `6-riff-sing`: Apollo and FlashSR against the untouched sound, on five songs of the owner's library. Runs on
+the CPU; no GPU and no `gpu.sh`. About 6 GB of free RAM.
+
+```bash
+export SSTEM_SCRATCH=C:/Users/PC/projects/sstem/scratch CUDA_VISIBLE_DEVICES=-1
+${run}own_clips.py
+${run}restore_own.py
+```
+
+| Script | Writes (under `scratch/upscale/`) |
+|---|---|
+| `own_clips.py` | `own/clips/NN.wav` (48 kHz, 10 s plus 1 s margins) and `own/clips.json` (song ids, no titles). Reads `~/Karaoke` only |
+| `restore_own.py` | `flashsr/` (code and weights, fetched once; checks commit and sha256), `own/NN.{original,apollo,flashsr}.wav`, `own/measure.json` |
+
+- Clips: the 10 s with the most 10 to 16 kHz energy of each song's own `original.*`. The untouched clip is the
+  comparison; there is no lossless original. Four songs are stored as AAC (about 258 kbps), one as FLAC.
+- Apollo works at 44.1 kHz: the clip is resampled with soxr there and back. Setting as in `restore.py`.
+- FlashSR takes 5.12 s of mono: chunks overlap by 1 s with a linear crossfade, both channels of a chunk get the same
+  noise, `lowpass_input=False`, one diffusion step.
+- The three versions of a song are aligned, then share one gain so that none passes 0.99 of full scale.
+  `own/clips/` also keeps each model's 12 s output as `.npy`; `--models` with no value redoes only the last step.
+
 ## Data and licences
 - Audio: MUSDB18-HQ test set in `scratch/musdb18hq/test`. Educational, non-commercial use only: audio is never
   committed, published or uploaded. Track names and numbers may appear in the report.
 - Apollo (`github.com/JusperLee/Apollo`, weights `JusperLee/Apollo`) is CC BY-SA 4.0. Its code is cloned into scratch and
   never copied into this MIT/Apache repo; weights and converted ONNX stay in scratch.
+- FlashSR code (`github.com/jakeoneijk/FlashSR_Inference`, commit `2292814`) has no licence file and an empty licence
+  field in `setup.py`; parts carry their own (BigVGAN, HiFi-GAN: MIT). Its weights (Hugging Face dataset
+  `jakeoneijk/FlashSR_weights`, revision `5701dea`) state no licence either. No licence means no right to ship it:
+  it stays a private test in scratch. The weights are loaded with `weights_only=True`.
+- Own songs: audio is never committed or uploaded.

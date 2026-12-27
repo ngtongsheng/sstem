@@ -11,6 +11,14 @@ dependencies = [
     "onnxconverter-common",
     "huggingface-hub",
     "omegaconf",
+    # FlashSR (restore_own.py): what its inference code imports.
+    "einops",
+    "librosa",
+    "matplotlib",
+    "pyyaml",
+    "scikit-learn",
+    "scipy",
+    "tqdm",
 ]
 
 [tool.uv]
