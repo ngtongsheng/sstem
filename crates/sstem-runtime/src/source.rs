@@ -5,13 +5,16 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdout, Command, ExitStatus, Stdio};
 use std::thread::{self, JoinHandle};
 
-use crate::{Cache, Error, Event, Result, hidden_command};
+use crate::{Cache, Error, Event, Ffmpeg, Result, find_ffmpeg, hidden_command};
 
 /// Audio the first read waits for, so a failure that only shows once the media URL is fetched (HTTP 403) can
 /// still be retried before the caller sees a stream.
 const FIRST_READ: usize = 16 * 1024;
-/// AAC and MP3 first: sstem decodes them itself, while YouTube's best audio is Opus, which needs ffmpeg.
-const FORMAT: &str = "bestaudio[acodec^=mp4a]/bestaudio[acodec=mp3]/bestaudio";
+/// Opus first: it splits better than AAC (`docs/split-quality.md`), but only ffmpeg decodes it.
+const OPUS_FIRST: &str =
+    "bestaudio[acodec=opus]/bestaudio[acodec^=mp4a]/bestaudio[acodec=mp3]/bestaudio";
+/// Without ffmpeg: AAC and MP3 first, which sstem decodes itself.
+const WITHOUT_FFMPEG: &str = "bestaudio[acodec^=mp4a]/bestaudio[acodec=mp3]/bestaudio";
 /// Most of yt-dlp's stderr kept; only its last `ERROR` line is reported.
 const STDERR_LIMIT: u64 = 1 << 20;
 
@@ -32,6 +35,16 @@ pub struct YtDlp {
     deno: Option<PathBuf>,
     /// Present only for the managed binary: replaces it with the latest verified release.
     updater: Option<Updater>,
+    /// The `-f` selector, see `format_for`.
+    format: &'static str,
+}
+
+/// An ffmpeg that is only still to be downloaded counts: the decoder fetches it.
+fn format_for(ffmpeg: &Ffmpeg) -> &'static str {
+    match ffmpeg {
+        Ffmpeg::Unavailable => WITHOUT_FFMPEG,
+        Ffmpeg::OnPath(_) | Ffmpeg::Cached(_) | Ffmpeg::Download(_) => OPUS_FIRST,
+    }
 }
 
 impl YtDlp {
@@ -43,10 +56,14 @@ impl YtDlp {
         override_path: Option<&Path>,
         events: &mut dyn FnMut(Event),
     ) -> Result<Self> {
-        match override_path {
-            Some(path) => Ok(Self::unmanaged(path)),
-            None => Self::default_tool(cache, events),
-        }
+        let tool = match override_path {
+            Some(path) => Self::unmanaged(path),
+            None => Self::default_tool(cache, events)?,
+        };
+        Ok(Self {
+            format: format_for(&find_ffmpeg(cache)),
+            ..tool
+        })
     }
 
     fn unmanaged(program: impl Into<PathBuf>) -> Self {
@@ -54,6 +71,7 @@ impl YtDlp {
             program: program.into(),
             deno: None,
             updater: None,
+            format: WITHOUT_FFMPEG,
         }
     }
 
@@ -70,6 +88,7 @@ impl YtDlp {
             updater: Some(Box::new(move |events| {
                 tools::yt_dlp(&cache, &Release::latest()?, true, events).map(|_| ())
             })),
+            format: WITHOUT_FFMPEG,
         })
     }
 
@@ -78,7 +97,7 @@ impl YtDlp {
         Ok(Self::unmanaged("yt-dlp"))
     }
 
-    /// Reads `url`'s metadata, then starts streaming its audio (see `FORMAT`). An extraction failure or HTTP 403 updates
+    /// Reads `url`'s metadata, then starts streaming its audio (see `format_for`). An extraction failure or HTTP 403 updates
     /// the managed yt-dlp once and retries once; any other failure, or a second one, is a `Source` error.
     pub fn open(
         &self,
@@ -147,7 +166,15 @@ impl YtDlp {
     fn stream(&self, url: &str) -> std::result::Result<AudioStream, Failure> {
         let mut child = self
             .command()
-            .args(["--quiet", "--no-progress", "-f", FORMAT, "-o", "-", "--"])
+            .args([
+                "--quiet",
+                "--no-progress",
+                "-f",
+                self.format,
+                "-o",
+                "-",
+                "--",
+            ])
             .arg(url)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -333,6 +360,7 @@ mod tests {
                 fs::write(&mode_file, &after).unwrap();
                 Ok(())
             })),
+            format: WITHOUT_FFMPEG,
         };
         (yt_dlp, updates)
     }
@@ -400,6 +428,7 @@ mod tests {
                     reason: "offline".to_owned(),
                 })
             })),
+            format: WITHOUT_FFMPEG,
         };
 
         let err = yt_dlp.open(URL, &mut |_| {}).err().unwrap();
@@ -420,6 +449,7 @@ mod tests {
             program: program.clone(),
             deno: Some(deno.clone()),
             updater: None,
+            format: WITHOUT_FFMPEG,
         };
 
         yt_dlp.open(URL, &mut |_| {}).unwrap();
@@ -427,5 +457,37 @@ mod tests {
         let calls = fs::read_to_string(program.with_extension("args")).unwrap();
         let flag = format!("--js-runtimes deno:{}", deno.display());
         assert!(calls.lines().all(|c| c.contains(&flag)), "{calls}");
+    }
+
+    /// The stream call's arguments when `ffmpeg` is what the machine has.
+    fn stream_call(ffmpeg: &Ffmpeg) -> String {
+        let (_dir, program) = fake("ok");
+        let yt_dlp = YtDlp {
+            format: format_for(ffmpeg),
+            ..YtDlp::unmanaged(&program)
+        };
+        yt_dlp.open(URL, &mut |_| {}).unwrap();
+        let calls = fs::read_to_string(program.with_extension("args")).unwrap();
+        calls.lines().nth(1).unwrap().to_owned()
+    }
+
+    #[test]
+    fn opus_is_asked_for_first_when_ffmpeg_can_be_had() {
+        for ffmpeg in [
+            Ffmpeg::OnPath("ffmpeg".into()),
+            Ffmpeg::Cached("ffmpeg".into()),
+            Ffmpeg::Download(1),
+        ] {
+            let call = stream_call(&ffmpeg);
+            let order = "-f bestaudio[acodec=opus]/bestaudio[acodec^=mp4a]/bestaudio[acodec=mp3]/bestaudio -o -";
+            assert!(call.contains(order), "{ffmpeg:?}: {call}");
+        }
+    }
+
+    #[test]
+    fn aac_is_asked_for_first_without_ffmpeg() {
+        let call = stream_call(&Ffmpeg::Unavailable);
+        let order = "-f bestaudio[acodec^=mp4a]/bestaudio[acodec=mp3]/bestaudio -o -";
+        assert!(call.contains(order), "{call}");
     }
 }

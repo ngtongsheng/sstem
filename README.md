@@ -58,11 +58,10 @@ The installers put `sstem` in `~/.cargo/bin`. Open a new shell afterwards.
   <https://aka.ms/vs/17/release/vc_redist.x64.exe>.
 - **NVIDIA GPU (Windows, Linux):** a driver that reports CUDA 13.2 or newer (`nvidia-smi` shows the version). No CUDA
   toolkit is needed. With an older driver, sstem runs on the CPU.
-- **ffmpeg, only for Opus input and M4A output:** sstem cannot decode Opus or encode AAC by itself. It uses ffmpeg
+- **ffmpeg, for links, Opus input and M4A output:** sstem cannot decode Opus or encode AAC by itself. It uses ffmpeg
   on PATH; without one, Windows and Linux download a pinned LGPL build into the cache, and macOS needs
-  `brew install ffmpeg`. Links are fetched as AAC (M4A) or MP3 when the site offers either, which YouTube does, so
-  only Opus files and links with no such format need ffmpeg to be read. MP3, FLAC, WAV, Ogg Vorbis and M4A files do
-  not.
+  `brew install ffmpeg`. Links are fetched as Opus when ffmpeg can be had, as it splits a little better, and else as
+  AAC (M4A) or MP3, which YouTube also offers. MP3, FLAC, WAV, Ogg Vorbis and M4A files do not need ffmpeg to be read.
 
 ## Platforms
 

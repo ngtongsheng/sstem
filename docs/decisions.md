@@ -226,6 +226,8 @@ Links are fetched with `-f bestaudio[acodec^=mp4a]/bestaudio[acodec=mp3]/bestaud
 
 Why: Plain best audio is Opus, which failed without ffmpeg.
 
+Replaced by: 2026-12-29 · Links take Opus first when ffmpeg can be had.
+
 ## 2026-12-22 · L7 · P3 · UVR models are downloaded, licence unknown
 
 UVR files download from TRvlvr's `all_public_uvr_models` release with size and SHA-256 pinned, never re-hosted or bundled, licence shown as `unknown`; the maintainer accepted the licence risk on 2026-12-22. This revises "Unclear licence = not shipped" for UVR download entries only. Docs credit UVR and the model authors; the UVR name and logo are not used as branding.
@@ -519,3 +521,10 @@ Why: Opus split better than AAC by 0.17 dB on vocals and 0.10 dB on backing. Ove
 the 0.1 dB set in advance. FlashSR lost 0.06 and 0.03 dB below 10 kHz, and more on the full band.
 
 Rejected: keeping AAC first; the overlap switch; FlashSR before the split.
+
+## 2026-12-29 · Links take Opus first when ffmpeg can be had
+The yt-dlp selector asks for Opus, then AAC, MP3 and anything else. "Can be had" means on PATH, already in the cache or
+downloadable by this build. Otherwise (a build without `managed-tools`, or macOS, with none on PATH) Opus is left out of
+the first choices, as before. No setting.
+
+Why: Opus split better than AAC (`docs/split-quality.md`), and ffmpeg is now fetched when a PC has none.

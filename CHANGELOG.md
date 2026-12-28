@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- YouTube and other links are fetched as Opus when offered, which splits a little better than AAC. It needs ffmpeg: Windows and Linux download it when PATH has none. On macOS without ffmpeg, AAC or MP3 is fetched as before.
+
 ## 0.3.0
 
 This release is about the look of Stem, the desktop app for Windows (`Stem_0.3.0_x64-setup.exe`). The `sstem` command has no change.

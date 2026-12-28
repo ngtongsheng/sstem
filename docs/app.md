@@ -30,8 +30,8 @@ what your PC needs, and the song shows "Downloading" meanwhile:
 | No usable NVIDIA card | 83 MB | 914 MB |
 
 Later splits of files on your PC need no internet. Other things are downloaded when you first need them: another model,
-the VR converter for the first VR model (about 210 MB, 850 MB on disk), tools for the first link, and ffmpeg for Opus
-input or M4A export when your PC has none.
+the VR converter for the first VR model (about 210 MB, 850 MB on disk), tools for the first link, and ffmpeg for a link,
+Opus input or M4A export when your PC has none.
 
 ## Add songs
 

@@ -131,12 +131,12 @@ On 6 of the 20 clips no codec shows a cutoff; those count as 22.05 kHz in the me
 
 Opus is closer to the original in every band. The gap is widest from 16 to 20 kHz: AAC loses 4.2 dB there, Opus none.
 
+**Replaced by [split-quality.md](split-quality.md): links take Opus first.** The recommendation as written then:
+
 **Recommendation: keep taking AAC first in `source.rs`.** sstem decodes AAC itself, while Opus needs ffmpeg on the user's
 machine, and plain `bestaudio` failed every YouTube link without it (`docs/decisions.md`, 2026-12-22). Up to 16 kHz AAC
 keeps its level within 0.1 dB. Look again if sstem gains its own Opus decoder; then measure stem quality (SDR) from both
 sources, which this table does not show.
-
-Stem quality from both sources was measured later, with the opposite advice: [split-quality.md](split-quality.md).
 
 ## Licence
 

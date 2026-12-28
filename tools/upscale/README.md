@@ -117,8 +117,8 @@ bash C:/Users/PC/projects/sstem/scripts/gpu.sh ${run}score_split.py <sstem-overl
   committed, published or uploaded. Track names and numbers may appear in the report.
 - Apollo (`github.com/JusperLee/Apollo`, weights `JusperLee/Apollo`) is CC BY-SA 4.0. Its code is cloned into scratch and
   never copied into this MIT/Apache repo; weights and converted ONNX stay in scratch.
-- FlashSR code (`github.com/jakeoneijk/FlashSR_Inference`, commit `2292814`) has no licence file and an empty licence
-  field in `setup.py`; parts carry their own (BigVGAN, HiFi-GAN: MIT). Its weights (Hugging Face dataset
-  `jakeoneijk/FlashSR_weights`, revision `5701dea`) state no licence either. No licence means no right to ship it:
-  it stays a private test in scratch. The weights are loaded with `weights_only=True`.
+- FlashSR (`github.com/jakeoneijk/FlashSR_Inference`, commit `2292814`; weights: Hugging Face dataset
+  `jakeoneijk/FlashSR_weights`, revision `5701dea`): the author states that the original code is MIT and the weights are
+  Apache-2.0, though neither pinned revision says so itself; see [Licences](../../docs/upscale-spike.md#licences).
+  It stays a test in scratch. The weights are loaded with `weights_only=True`.
 - Own songs: audio is never committed or uploaded.

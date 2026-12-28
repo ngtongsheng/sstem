@@ -19,7 +19,7 @@ typed errors (`thiserror`); the CLI uses `anyhow` for unexpected ones. Python ru
 2. [`inputs.rs`](../crates/sstem/src/inputs.rs) expands globs, recognises URLs and `-`, and drops duplicates.
 3. For each input, [`separate_cmd.rs`](../crates/sstem/src/separate_cmd.rs) chooses the output name and calls
    [`batch.rs`](../crates/sstem-batch/src/batch.rs), which:
-   - reads a URL through [`source.rs`](../crates/sstem-runtime/src/source.rs) (yt-dlp streams the audio, AAC or MP3 when offered);
+   - reads a URL through [`source.rs`](../crates/sstem-runtime/src/source.rs) (yt-dlp streams the audio: Opus first when ffmpeg can be had, else AAC or MP3);
    - hashes the audio and compares it with the [sidecar](../crates/sstem-batch/src/sidecar.rs). A match returns
      `cached` without loading a model;
    - decodes to 44.1 kHz stereo ([`audio/`](../crates/sstem-core/src/audio/mod.rs): symphonia, rubato, and an
