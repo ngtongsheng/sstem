@@ -83,6 +83,35 @@ ${run}score_listening.py "<answer line>"
 - The three versions of a song are aligned, then share one gain so that none passes 0.99 of full scale.
   `own/clips/` also keeps each model's 12 s output as `.npy`; `--models` with no value redoes only the last step.
 
+## Split quality of lossy sources
+Does the codec of the source change how well `sstem` splits it, and does FlashSR help? Needs the whole MUSDB18-HQ
+folder of each `clips.json` track (`mixture`, `vocals`, `drums`, `bass`, `other`) in `scratch/musdb18hq/test`, from
+https://zenodo.org/records/3338373.
+
+```bash
+bash C:/Users/PC/projects/sstem/scripts/gpu.sh ${run}split_versions.py --device cuda
+bash C:/Users/PC/projects/sstem/scripts/gpu.sh ${run}score_split.py <sstem.exe> --out <folder>
+# a second binary whose registry says num_overlap = 2:
+bash C:/Users/PC/projects/sstem/scripts/gpu.sh ${run}score_split.py <sstem-overlap2.exe> --out <folder2> \
+  --versions lossless aac-128 opus-128 --baseline <folder>/scores.json
+```
+
+| Script | Writes |
+|---|---|
+| `split_versions.py` | `scratch/upscale/split/`: `split.json` and per track `NN/{lossless,aac-128,opus-128,aac-128-flashsr,opus-128-flashsr}.wav`, `NN/{vocals,instrumental}.wav` (44.1 kHz float) |
+| `score_split.py` | `<out>/scores.json`, `<out>/scores.md`, and per split `<out>/NN/<version>/` with the stems and `score.json` |
+
+- Per track the 60 s with the most energy in the true vocals. Versions are aligned to the lossless mixture; FlashSR runs
+  on the decoded lossy file at 48 kHz. `--only 01` makes single tracks and writes a `split.json` of those only.
+- Score: `snr_db` of vocals and instrumental (drums + bass + other) on the full band and below 10 kHz (spectrum above it
+  zeroed on both sides). Gains are the median over tracks of the difference on the same track.
+- Verdicts (one per candidate, `win` or `drop`): a win gains at least 0.1 dB on one stem and loses at most 0.1 dB on the
+  other. `opus`: Opus against AAC, full band. `overlap`: AAC against the `--baseline` run, full band. `flashsr`: below
+  10 kHz, each FlashSR version against the better of AAC and Opus (higher mean of the two stems' medians); either passing
+  is a win.
+- A rerun reuses a split of the same binary, device, precision and input. `--device cpu` works without a GPU and is slow
+  (one track: FlashSR 15 min, scoring 9 min).
+
 ## Data and licences
 - Audio: MUSDB18-HQ test set in `scratch/musdb18hq/test`. Educational, non-commercial use only: audio is never
   committed, published or uploaded. Track names and numbers may appear in the report.
