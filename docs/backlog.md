@@ -23,7 +23,7 @@ owner picks it; loops append new ideas here and never build them (P29). Order wi
     BS-Polarformer vocals and XLANCE MSR vocals
 
 ## Beat UVR
-1. Restore lossy audio: Apollo is a no-go (loop 15, `docs/upscale-spike.md`): ONNX error 1.44e-02 against 1e-3, and the treble gain nearly vanishes at a -60 dB floor. Retry needs an owner decision on the error gate, a passed blind test and a yes to CC BY-SA 4.0 weights. AudioSR not evaluated (P28)
+1. Restore lossy audio: Apollo is a no-go (loop 15, `docs/upscale-spike.md`): ONNX error 1.44e-02 against 1e-3, and the treble gain nearly vanishes at a -60 dB floor. Retry needs an owner decision on the error gate, a passed blind test and a yes to CC BY-SA 4.0 weights. AudioSR not evaluated (P28). FlashSR before the split is a drop: it lost 0.06 dB on vocals and 0.03 dB on backing below 10 kHz, more on the full band (`docs/split-quality.md`)
 2. TensorRT execution provider for NVIDIA: likely the largest speed gain
 3. Warm daemon `sstem serve`: model stays loaded between calls
 4. MCP server for agents that prefer tools to shell commands

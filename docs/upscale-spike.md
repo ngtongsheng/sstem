@@ -136,6 +136,8 @@ machine, and plain `bestaudio` failed every YouTube link without it (`docs/decis
 keeps its level within 0.1 dB. Look again if sstem gains its own Opus decoder; then measure stem quality (SDR) from both
 sources, which this table does not show.
 
+Stem quality from both sources was measured later, with the opposite advice: [split-quality.md](split-quality.md).
+
 ## Licence
 
 A reading of the licence, not legal advice.
@@ -248,6 +250,7 @@ Measured against the untouched clip (`own/measure.json` in scratch), range over 
 ### Licences
 
 - Apollo: code and weights CC BY-SA 4.0, see [Licence](#licence).
-- FlashSR: neither the code (commit `2292814`) nor the weights (revision `5701dea`) state a licence; BigVGAN and HiFi-GAN
-  parts are MIT. No licence means no right to ship it: private test only. A new decision needs a licence from the author
-  or another model.
+- FlashSR: the author stated on 2026-10-20 that the original code is MIT and the weights are Apache-2.0
+  (https://github.com/jakeoneijk/FlashSR_Inference/issues/1); third-party parts keep their own licences (Diffusers:
+  Apache-2.0; AudioSR and BigVGAN: MIT). Neither the pinned code commit `2292814` nor the weights
+  revision `5701dea` states a licence itself

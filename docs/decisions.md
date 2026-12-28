@@ -510,3 +510,12 @@ keeps Stem's yellow, while the library's yellow tone `waiting` stands still. `Ca
 `ScrollArea` does not reach into a card's padding, which the bar beside the content and the tooltips need.
 
 Rejected: wrappers that keep the old props; `tone="waiting"` for a running download.
+
+## 2026-12-28 · Measured: Opus first for YouTube, no overlap switch, no FlashSR
+On 20 songs with known stems (`docs/split-quality.md`): YouTube links are to take Opus first, not AAC. Roformer models
+keep overlap 1, with no "Higher quality" switch. FlashSR is not built in.
+
+Why: Opus split better than AAC by 0.17 dB on vocals and 0.10 dB on backing. Overlap 2 gained 0.05 and 0.03 dB, under
+the 0.1 dB set in advance. FlashSR lost 0.06 and 0.03 dB below 10 kHz, and more on the full band.
+
+Rejected: keeping AAC first; the overlap switch; FlashSR before the split.
