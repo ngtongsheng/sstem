@@ -48,6 +48,8 @@ pub struct Cleared {
     pub bytes_freed: u64,
     /// Still whole and in their place, because something in them is in use.
     pub kept: Vec<CachePart>,
+    /// What could not be deleted of a part after its rename, or of one an earlier call left aside.
+    pub failed: Vec<PathBuf>,
 }
 
 impl Cache {
@@ -116,6 +118,7 @@ impl Cache {
         Cleared {
             bytes_freed: sweep.freed,
             kept,
+            failed: sweep.failed,
         }
     }
 }
@@ -303,7 +306,8 @@ mod tests {
             cleared,
             Cleared {
                 bytes_freed: 10,
-                kept: Vec::new()
+                kept: Vec::new(),
+                failed: Vec::new()
             }
         );
         assert_eq!(

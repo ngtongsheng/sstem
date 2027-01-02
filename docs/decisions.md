@@ -531,7 +531,6 @@ the first choices, as before. No setting.
 
 Why: Opus split better than AAC (`docs/split-quality.md`), and ffmpeg is now fetched when a PC has none.
 
-
 ## 2027-01-02 · `sstem cache clear` deletes only Stem's folders
 
 `sstem cache clear` deletes the folders Stem makes (`models`, `ort`, `cuda`, `tools`, and what an earlier clear left aside), the same rule as the app's "Clear cache". A part in use is kept whole and listed in `failed_paths` as `in_use`. Files Stem did not make stay.

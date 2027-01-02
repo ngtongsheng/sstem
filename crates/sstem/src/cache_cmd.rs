@@ -1,6 +1,7 @@
 //! `cache dir` and `cache clear` (D13).
 
 use std::path::Path;
+use std::{fs, io};
 
 use sstem_runtime::Cache;
 
@@ -17,13 +18,23 @@ pub fn dir(cache: &Cache) -> CacheReport {
     }
 }
 
-/// Deletes what Stem puts under the root and nothing else. A part another run holds is left whole and listed.
+/// Deletes what Stem puts under the root and nothing else. A part another run holds is left whole and listed, and so is
+/// anything else that could not be deleted.
 pub fn clear(cache: &Cache) -> CacheReport {
+    // A missing root has nothing to delete. One that cannot be read would pass for that.
+    if let Err(e) = fs::read_dir(cache.root())
+        && e.kind() != io::ErrorKind::NotFound
+    {
+        let message = format!("cannot read {}: {e}", cache.root().display());
+        let error = ErrorInfo::new(ErrorKind::Internal, message);
+        return cleared_report(cache, 0, Vec::new(), Some(error));
+    }
     let cleared = cache.clear_parts();
     let failed_paths: Vec<String> = cleared
         .kept
         .iter()
         .map(|part| display(&part.dir(cache)))
+        .chain(cleared.failed.iter().map(|path| display(path)))
         .collect();
     let error = (!failed_paths.is_empty()).then(|| {
         ErrorInfo::new(
@@ -34,6 +45,15 @@ pub fn clear(cache: &Cache) -> CacheReport {
             ),
         )
     });
+    cleared_report(cache, cleared.bytes_freed, failed_paths, error)
+}
+
+fn cleared_report(
+    cache: &Cache,
+    bytes_freed: u64,
+    failed_paths: Vec<String>,
+    error: Option<ErrorInfo>,
+) -> CacheReport {
     CacheReport {
         status: if error.is_some() {
             Status::Failed
@@ -42,7 +62,7 @@ pub fn clear(cache: &Cache) -> CacheReport {
         },
         action: CacheAction::Clear,
         root: display(cache.root()),
-        bytes_freed: Some(cleared.bytes_freed),
+        bytes_freed: Some(bytes_freed),
         failed_paths,
         error,
     }
@@ -54,8 +74,6 @@ fn display(path: &Path) -> String {
 
 #[cfg(test)]
 mod tests {
-    use std::fs;
-
     #[cfg(windows)]
     use sstem_runtime::hidden_command;
 
@@ -91,6 +109,79 @@ mod tests {
         assert_eq!(report.failed_paths, Vec::<String>::new());
         assert_eq!(fs::read_dir(&root).unwrap().count(), 0);
         assert!(outside.join("kept").is_file());
+    }
+
+    #[test]
+    fn clear_of_a_root_that_is_a_file_fails() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("cache");
+        fs::write(&root, "x").unwrap();
+
+        let report = clear(&Cache::new(&root));
+
+        assert!(matches!(report.status, Status::Failed));
+        assert!(matches!(
+            report.error.map(|e| e.kind),
+            Some(ErrorKind::Internal)
+        ));
+        assert!(root.is_file());
+    }
+
+    #[test]
+    fn clear_of_a_missing_root_is_ok() {
+        let temp = tempfile::tempdir().unwrap();
+
+        let report = clear(&Cache::new(temp.path().join("none")));
+
+        assert!(matches!(report.status, Status::Ok));
+        assert_eq!(report.failed_paths, Vec::<String>::new());
+    }
+
+    /// A running program under a name the loaded-file check does not look at: its folder is renamed, and then the file
+    /// cannot be deleted.
+    #[cfg(windows)]
+    #[test]
+    fn clear_lists_what_it_could_not_delete() {
+        use std::path::PathBuf;
+        use std::process::Stdio;
+
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("cache");
+        let system = PathBuf::from(std::env::var_os("SystemRoot").unwrap());
+        // In a part, and in what an earlier clear left aside.
+        let mut children: Vec<_> = ["models", "ort.deleting-1"]
+            .into_iter()
+            .map(|folder| {
+                let program = root.join(folder).join("held.bin");
+                fs::create_dir_all(program.parent().unwrap()).unwrap();
+                fs::copy(system.join("System32/cmd.exe"), &program).unwrap();
+                // Waits for input until it is killed.
+                hidden_command(&program)
+                    .current_dir(temp.path())
+                    .stdin(Stdio::piped())
+                    .stdout(Stdio::null())
+                    .spawn()
+                    .unwrap()
+            })
+            .collect();
+
+        let report = clear(&Cache::new(&root));
+        for child in &mut children {
+            child.kill().unwrap();
+            child.wait().unwrap();
+        }
+
+        assert!(matches!(report.status, Status::Failed));
+        assert!(matches!(
+            report.error.map(|e| e.kind),
+            Some(ErrorKind::InUse)
+        ));
+        let mut failed = report.failed_paths;
+        failed.sort();
+        assert_eq!(failed.len(), 2, "{failed:?}");
+        assert!(failed[0].contains("models.deleting-"), "{failed:?}");
+        assert!(failed[1].contains("ort.deleting-1"), "{failed:?}");
+        assert!(failed.iter().all(|path| path.ends_with("held.bin")));
     }
 
     #[cfg(windows)]

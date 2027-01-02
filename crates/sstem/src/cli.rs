@@ -147,7 +147,7 @@ pub enum ModelsCommand {
 pub enum CacheCommand {
     /// Print the cache root.
     Dir,
-    /// Delete everything in the cache, without asking.
+    /// Delete what Stem downloaded, without asking.
     Clear,
 }
 

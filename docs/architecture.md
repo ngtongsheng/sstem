@@ -240,10 +240,12 @@ locks/<device>.lock         locks/<device>.queue/
 
 A converted VR model is `models/<id>/<id>.onnx` with its stamp `<id>.onnx.toml`.
 
-`sstem cache clear` deletes only the folders Stem makes (`models`, `ort`, `cuda`, `tools` and what an earlier clear left aside), by the same rule as the app: a part in use is kept whole and listed in `failed_paths` as `in_use`. The app's "Clear cache" deletes only `models`, `ort`, `cuda` and `tools`
-([`disk.rs`](../crates/sstem-runtime/src/disk.rs)), each as a whole: a folder with a loaded library in it stays, any other is
-renamed to `<folder>.deleting-<digits>` and then deleted. A folder of that name is what could not be deleted; the next clear
-takes it. ONNX Runtime stays loaded until the process ends, so after a split its folders go only after a restart.
+`sstem cache clear` and the app's "Clear cache" follow one rule ([`disk.rs`](../crates/sstem-runtime/src/disk.rs)): they
+delete `models`, `ort`, `cuda`, `tools` and what an earlier clear left aside, and nothing else under the root. Each folder
+goes as a whole: one with a loaded library in it stays, any other is renamed to `<folder>.deleting-<digits>` and then
+deleted. A folder of that name is what could not be deleted; the next clear takes it. The command lists the folders that
+stayed and the files it could not delete in `failed_paths` as `in_use`; the app names only the folders that stayed. ONNX
+Runtime stays loaded until the process ends, so after a split its folders go only after a restart.
 
 ### Saved settings
 
