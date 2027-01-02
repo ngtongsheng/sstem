@@ -1,9 +1,8 @@
 //! `cache dir` and `cache clear` (D13).
 
-use std::io;
 use std::path::Path;
 
-use sstem_runtime::{Cache, Sweep};
+use sstem_runtime::Cache;
 
 use crate::contract::{CacheAction, CacheReport, ErrorInfo, ErrorKind, Status};
 
@@ -18,23 +17,23 @@ pub fn dir(cache: &Cache) -> CacheReport {
     }
 }
 
-/// Deletes everything under the root, keeping the root itself. Files another run holds are left and listed.
+/// Deletes what Stem puts under the root and nothing else. A part another run holds is left whole and listed.
 pub fn clear(cache: &Cache) -> CacheReport {
-    let mut sweep = Sweep::default();
-    let error = match sweep.clear(cache.root()) {
-        Err(e) if e.kind() != io::ErrorKind::NotFound => Some(ErrorInfo::new(
-            ErrorKind::Internal,
-            format!("cannot read {}: {e}", cache.root().display()),
-        )),
-        _ if !sweep.failed.is_empty() => Some(ErrorInfo::new(
+    let cleared = cache.clear_parts();
+    let failed_paths: Vec<String> = cleared
+        .kept
+        .iter()
+        .map(|part| display(&part.dir(cache)))
+        .collect();
+    let error = (!failed_paths.is_empty()).then(|| {
+        ErrorInfo::new(
             ErrorKind::InUse,
             format!(
                 "{} path(s) could not be deleted; another run may hold them",
-                sweep.failed.len()
+                failed_paths.len()
             ),
-        )),
-        _ => None,
-    };
+        )
+    });
     CacheReport {
         status: if error.is_some() {
             Status::Failed
@@ -43,8 +42,8 @@ pub fn clear(cache: &Cache) -> CacheReport {
         },
         action: CacheAction::Clear,
         root: display(cache.root()),
-        bytes_freed: Some(sweep.freed),
-        failed_paths: sweep.failed.iter().map(|p| display(p)).collect(),
+        bytes_freed: Some(cleared.bytes_freed),
+        failed_paths,
         error,
     }
 }
@@ -84,13 +83,38 @@ mod tests {
         fs::create_dir(&outside).unwrap();
         fs::write(outside.join("kept"), "x").unwrap();
         let root = temp.path().join("cache");
-        fs::create_dir(&root).unwrap();
-        link_dir(&outside, &root.join("link"));
+        fs::create_dir_all(root.join("tools")).unwrap();
+        link_dir(&outside, &root.join("tools").join("link"));
 
         let report = clear(&Cache::new(&root));
 
         assert_eq!(report.failed_paths, Vec::<String>::new());
         assert_eq!(fs::read_dir(&root).unwrap().count(), 0);
         assert!(outside.join("kept").is_file());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn clear_lists_a_part_in_use() {
+        use std::os::windows::fs::OpenOptionsExt;
+
+        let temp = tempfile::tempdir().unwrap();
+        let models = temp.path().join("models");
+        fs::create_dir(&models).unwrap();
+        fs::write(models.join("held"), "x").unwrap();
+        let held = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(models.join("held"))
+            .unwrap();
+
+        let report = clear(&Cache::new(temp.path()));
+        drop(held);
+
+        assert_eq!(report.failed_paths, [display(&models)]);
+        assert!(matches!(
+            report.error.map(|e| e.kind),
+            Some(ErrorKind::InUse)
+        ));
     }
 }

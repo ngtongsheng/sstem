@@ -22,7 +22,8 @@ pub enum CachePart {
 impl CachePart {
     const ALL: [Self; 4] = [Self::Models, Self::Ort, Self::Cuda, Self::Tools];
 
-    fn dir(self, cache: &Cache) -> PathBuf {
+    /// Where the part is in `cache`.
+    pub fn dir(self, cache: &Cache) -> PathBuf {
         match self {
             Self::Models => cache.models(),
             Self::Ort => cache.ort(),
@@ -174,14 +175,14 @@ pub fn bytes_under(dir: &Path) -> u64 {
 
 /// A delete that goes on past what it cannot remove.
 #[derive(Debug, Default)]
-pub struct Sweep {
-    pub freed: u64,
-    pub failed: Vec<PathBuf>,
+struct Sweep {
+    freed: u64,
+    failed: Vec<PathBuf>,
 }
 
 impl Sweep {
     /// Empties `dir`. Only reading `dir` itself is an error; anything below that fails is recorded and skipped.
-    pub fn clear(&mut self, dir: &Path) -> io::Result<()> {
+    fn clear(&mut self, dir: &Path) -> io::Result<()> {
         for entry in fs::read_dir(dir)? {
             match entry {
                 Ok(entry) => self.remove(&entry.path()),

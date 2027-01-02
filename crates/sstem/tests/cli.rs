@@ -119,18 +119,22 @@ fn cache_dir_prints_the_root() {
 }
 
 #[test]
-fn cache_clear_empties_the_root_and_counts_bytes() {
+fn cache_clear_deletes_only_its_own_folders_and_counts_bytes() {
     let cache = TempDir::new().unwrap();
     fs::create_dir_all(cache.path().join("models/x")).unwrap();
     fs::write(cache.path().join("models/x/a.onnx"), [0u8; 100]).unwrap();
-    fs::write(cache.path().join("b.bin"), [0u8; 23]).unwrap();
+    fs::write(cache.path().join("notes.txt"), "mine").unwrap();
+    fs::create_dir(cache.path().join("photos")).unwrap();
+    fs::write(cache.path().join("photos/a.png"), "picture").unwrap();
     let output = sstem(cache.path(), &["cache", "clear", "--json"]);
     assert_eq!(output.status.code(), Some(0));
     let report = report(&output);
     assert_eq!(report["status"], "ok");
-    assert_eq!(report["bytes_freed"], 123);
-    assert!(cache.path().is_dir());
-    assert_eq!(fs::read_dir(cache.path()).unwrap().count(), 0);
+    assert_eq!(report["bytes_freed"], 100);
+    assert!(!cache.path().join("models").exists());
+    let kept = |file: &str| fs::read_to_string(cache.path().join(file)).unwrap();
+    assert_eq!(kept("notes.txt"), "mine");
+    assert_eq!(kept("photos/a.png"), "picture");
 }
 
 #[test]
