@@ -438,6 +438,8 @@ The app's "Clear cache" deletes only `models`, `ort`, `cuda` and `tools`, each a
 
 Why: Anything else in the folder is not the app's, and a partly deleted library set breaks the next split.
 
+Replaced by: 2027-01-02 · `sstem cache clear` deletes only Stem's folders (only its last sentence: the app's list stays)
+
 ## 2026-12-25 · L14 · D7 · "Memory limit" counts from the whole card
 
 "Memory limit" counts from the whole card, others' use included, as the blocks on the screen show it. Each load gets the limit less what is in use at that moment as `max_memory_mib`. All the way right is no limit.
@@ -528,3 +530,10 @@ downloadable by this build. Otherwise (a build without `managed-tools`, or macOS
 the first choices, as before. No setting.
 
 Why: Opus split better than AAC (`docs/split-quality.md`), and ffmpeg is now fetched when a PC has none.
+
+
+## 2027-01-02 · `sstem cache clear` deletes only Stem's folders
+
+`sstem cache clear` deletes the folders Stem makes (`models`, `ort`, `cuda`, `tools`, and what an earlier clear left aside), the same rule as the app's "Clear cache". A part in use is kept whole and listed in `failed_paths` as `in_use`. Files Stem did not make stay.
+
+Why: The root can hold files that are not Stem's, and a clear that emptied it deleted them. One rule for the CLI and the app is easier to trust.

@@ -167,7 +167,7 @@ sstem cache clear
 - A `<name>.sstem.json` file is written beside the stems. Running the same command again returns at once;
   `--force` separates again.
 - `--device` and `--precision` pin what `auto` would choose. A forced device never falls back.
-- `cache clear` deletes everything downloaded, without asking.
+- `cache clear` deletes what Stem downloaded and nothing else in that folder, without asking.
 - `models pull` also fetches the runtime for that machine: the device libraries, and ffmpeg when PATH has none.
 
 ### `separate` flags
@@ -283,7 +283,7 @@ downloads included; yours depends on the connection and the model. Later runs us
 update of sstem that changes the converter downloads and converts a model again. The conversion has been run on
 Windows only.
 
-`sstem models rm <id>` removes one converted model. `sstem cache clear` removes everything, converter included.
+`sstem models rm <id>` removes one converted model. `sstem cache clear` deletes what Stem downloaded in that folder, converter included, and nothing else.
 A build without the `managed-tools` feature takes `uv` from PATH.
 
 ## YouTube and other links

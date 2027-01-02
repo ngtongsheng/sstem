@@ -31,7 +31,7 @@ Pass `--json` on every call: stdout is then exactly one JSON object and stderr i
 | Models: list, download, remove | `sstem --json models list`, `models pull best`, `models rm <id>` |
 | Also list unsupported models | `sstem --json models list --all` |
 | GPU, pending downloads, tools | `sstem --json doctor` |
-| Cache: locate, empty | `sstem --json cache dir`, `cache clear` (deletes models and libraries, no prompt) |
+| Cache: locate, empty | `sstem --json cache dir`, `cache clear` (deletes what Stem downloaded and nothing else in that folder, no prompt) |
 
 With `--settings`, a flag you pass wins over the saved value, and `--model` or `--preset` also drops the saved stems
 and method settings. Without `--settings`, saved settings are never applied.
@@ -126,7 +126,7 @@ not shown here.
 - Always pass a command and flags. Bare `sstem` asks questions, which is for a person at a terminal; without a terminal
   or with `--json` it exits 2.
 - UVR models have licence `unknown`. Tell the user before using one for anything they will publish or sell.
-- `sstem cache clear` deletes all downloaded models and libraries without asking. Run it only when the user asks.
+- `sstem cache clear` deletes what Stem downloaded and nothing else in that folder, without asking. Run it only when the user asks.
 - Pass `--save-as` and `--settings` only when the user asks for them.
 
 ## Errors
